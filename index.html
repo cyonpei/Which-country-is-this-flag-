@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ときめき♡国旗コレクション</title>
+    <style>
+        :root {
+            --bg-color: #fff0f6;
+            --container-bg: #ffffff;
+            --primary: #ff85c0;
+            --secondary: #b197fc;
+            --success: #74c0fc;
+            --danger: #ff8787;
+            --accent: #ffec99;
+            --text: #495057;
+        }
+
+        body {
+            font-family: "Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif;
+            background-color: var(--bg-color);
+            background-image: radial-gradient(#ffdeeb 2px, transparent 2px);
+            background-size: 30px 30px;
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        #quiz-container {
+            background-color: var(--container-bg);
+            border-radius: 30px;
+            padding: 30px;
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(255, 133, 192, 0.2);
+            border: 4px solid var(--primary);
+            position: relative;
+        }
+
+        #quiz-container::before {
+            content: "🎀";
+            position: absolute;
+            top: -25px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 40px;
+        }
+
+        .stats-bar {
+            display: flex;
+            justify-content: space-between;
+            font-size: 1em;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+
+        #progress-text { color: var(--secondary); }
+        #score-text { color: var(--primary); }
+
+        .flag-img-container {
+            margin-bottom: 20px;
+            border: 3px solid #eee;
+            border-radius: 20px;
+            overflow: hidden;
+            background: #fff;
+            padding: 10px;
+        }
+
+        .flag-img {
+            width: 100%;
+            height: 180px;
+            object-fit: contain;
+        }
+
+        .origin-box {
+            background-color: #fff9db;
+            padding: 20px;
+            border-radius: 20px;
+            margin-bottom: 25px;
+            text-align: left;
+            line-height: 1.6;
+            border: 2px dashed var(--primary);
+            font-size: 1.05em;
+            min-height: 4.5em;
+            display: flex;
+            align-items: center;
+        }
+
+        .choices {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .btn {
+            padding: 15px;
+            border: 2px solid var(--secondary);
+            background: white;
+            color: var(--secondary);
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1em;
+            transition: all 0.2s;
+        }
+
+        .btn:hover:not(:disabled) {
+            background-color: var(--secondary);
+            color: white;
+            transform: scale(1.03);
+        }
+
+        .correct {
+            background-color: var(--primary) !important;
+            color: white !important;
+            border-color: var(--primary) !important;
+            animation: bounce 0.5s;
+        }
+
+        .incorrect {
+            background-color: #ced4da !important;
+            color: white !important;
+            border-color: #adb5bd !important;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        #msg {
+            margin-top: 20px;
+            font-size: 1.2em;
+            font-weight: bold;
+            height: 1.5em;
+        }
+
+        #next-btn {
+            margin-top: 20px;
+            padding: 12px 40px;
+            background: linear-gradient(to right, var(--primary), var(--secondary));
+            color: white;
+            border: none;
+            border-radius: 50px;
+            display: none;
+            cursor: pointer;
+            font-size: 1.1em;
+            font-weight: bold;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body>
+
+<div id="quiz-container">
+    <div id="quiz-content">
+        </div>
+</div>
+
+<script>
+    const allQuestions = [
+        { q: "白地に赤まる。太陽をイメージしていて、「日出づる国」ってよばれているよ。私たちが住んでいるこの国は？", a: ["日本", "パラオ", "バングラデシュ", "韓国"], c: 0, img: "https://flagcdn.com/w640/jp.png" },
+        { q: "50個の星と13本のしましまがあるよ。自由の女神やディズニーランドがある有名な国は？", a: ["アメリカ", "イギリス", "フランス", "カナダ"], c: 0, img: "https://flagcdn.com/w640/us.png" },
+        { q: "「ユニオンジャック」っていう名前があるよ。アフタヌーンティーやハリーポッターで有名な国は？", a: ["イギリス", "イタリア", "アイスランド", "オーストラリア"], c: 0, img: "https://flagcdn.com/w640/gb.png" },
+        { q: "青・白・赤の「トリコロール」。エッフェル塔やスイーツがおしゃれで有名な国は？", a: ["フランス", "イタリア", "ドイツ", "オランダ"], c: 0, img: "https://flagcdn.com/w640/fr.png" },
+        { q: "まんなかにカエデ（メープル）の葉っぱがあるよ。自然がゆたかでとっても広い北の国は？", a: ["カナダ", "アメリカ", "スイス", "ベルギー"], c: 0, img: "https://flagcdn.com/w640/ca.png" },
+        { q: "緑・白・赤の3色！ピザやパスタがとってもおいしくて、歴史ある建物がいっぱいの国は？", a: ["イタリア", "メキシコ", "ハンガリー", "アイルランド"], c: 0, img: "https://flagcdn.com/w640/it.png" },
+        { q: "黒・赤・金の3色だよ。かっこいい車や、おいしいソーセージで有名な国は？", a: ["ドイツ", "ベルギー", "オーストリア", "スペイン"], c: 0, img: "https://flagcdn.com/w640/de.png" },
+        { q: "大きな星を4つの小さな星が囲んでいるよ。パンダがいる、とっても大きなおとなりの国は？", a: ["中国", "ベトナム", "タイ", "韓国"], c: 0, img: "https://flagcdn.com/w640/cn.png" },
+        { q: "まんなかに「チャクラ（車輪）」のマークがあるよ。カレーやゾウさんで有名な国は？", a: ["インド", "スリランカ", "パキスタン", "ネパール"], c: 0, img: "https://flagcdn.com/w640/in.png" },
+        { q: "まんなかに南十字星があるよ。コアラやカンガルーに会える、南半球の大きな国は？", a: ["オーストラリア", "ニュージーランド", "フィジー", "パプアニューギニア"], c: 0, img: "https://flagcdn.com/w640/au.png" },
+        { q: "赤地に白い十字。ハイジの物語の舞台になった、山がとってもきれいな国は？", a: ["スイス", "デンマーク", "ノルウェー", "スウェーデン"], c: 0, img: "https://flagcdn.com/w640/ch.png" },
+        { q: "青地に黄色い十字。おしゃれな家具の「IKEA」が生まれた北欧の国は？", a: ["スウェーデン", "フィンランド", "デンマーク", "ノルウェー"], c: 0, img: "https://flagcdn.com/w640/se.png" },
+        { q: "世界で唯一の「四角くない旗」！ヒマラヤ山脈をイメージした形がおもしろい国は？", a: ["ネパール", "ブータン", "ラオス", "モンゴル"], c: 0, img: "https://flagcdn.com/w640/np.png" },
+        { q: "「五月の太陽」というお顔がついた太陽があるよ。サッカーのメッシ選手の母国は？", a: ["アルゼンチン", "ブラジル", "チリ", "ウルグアイ"], c: 0, img: "https://flagcdn.com/w640/ar.png" },
+        { q: "「秩序と進歩」という文字と夜空の星が描かれているよ。アマゾン川がある南米の国は？", a: ["ブラジル", "ポルトガル", "メキシコ", "コロンビア"], c: 0, img: "https://flagcdn.com/w640/br.png" },
+        { q: "赤地に白い月と星。オスマン帝国の伝統を受けついでいる、とっても親日な国は？", a: ["トルコ", "エジプト", "パキスタン", "モロッコ"], c: 0, img: "https://flagcdn.com/w640/tr.png" },
+        { q: "世界遺産の「アンコール・ワット」が旗に描かれている、アジアの不思議な魅力の国は？", a: ["カンボジア", "タイ", "ラオス", "ベトナム"], c: 0, img: "https://flagcdn.com/w640/kh.png" },
+        { q: "まんなかに黄色い星があるよ。フォーという麺料理やかわいい雑貨が有名なアジアの国は？", a: ["ベトナム", "タイ", "マレーシア", "中国"], c: 0, img: "https://flagcdn.com/w640/vn.png" },
+        { q: "赤・白・紺の5本の帯だよ。微笑みの国といわれ、お寺やタイ料理が有名な国は？", a: ["タイ", "ラオス", "ミャンマー", "カンボジア"], c: 0, img: "https://flagcdn.com/w640/th.png" },
+        { q: "「雷龍の国」といわれ、旗には白い龍が描かれているよ。ヒマラヤの山にある神秘的な国は？", a: ["ブータン", "ネパール", "チベット", "モンゴル"], c: 0, img: "https://flagcdn.com/w640/bt.png" },
+        { q: "サボテンの上でワシがヘビをくわえているよ。タコスがおいしい情熱の国は？", a: ["メキシコ", "イタリア", "スペイン", "ペルー"], c: 0, img: "https://flagcdn.com/w640/mx.png" },
+        { q: "まんなかに「太極」のマークがあるよ。K-POPやおいしい韓国料理で有名なおとなりの国は？", a: ["韓国", "中国", "日本", "タイ"], c: 0, img: "https://flagcdn.com/w640/kr.png" },
+        { q: "緑・白・オレンジ。カトリックとプロテスタントの和解を願う旗。妖精レプラコーンの伝説がある国は？", a: ["アイルランド", "イギリス", "イタリア", "コートジボワール"], c: 0, img: "https://flagcdn.com/w640/ie.png" },
+        { q: "赤地に黄色い大きな帯。フラメンコや闘牛（とうぎゅう）が有名な、太陽がいっぱいの国は？", a: ["スペイン", "ポルトガル", "メキシコ", "イタリア"], c: 0, img: "https://flagcdn.com/w640/es.png" },
+        { q: "緑と赤の旗。マゼランなど有名な航海士がたくさん生まれた、海の歴史がある国は？", a: ["ポルトガル", "スペイン", "ブラジル", "モロッコ"], c: 0, img: "https://flagcdn.com/w640/pt.png" },
+        { q: "白・赤・青の横縞。マトリョーシカやバレエがとっても有名な、世界で一番広い面積の国は？", a: ["ロシア", "フランス", "オランダ", "アメリカ"], c: 0, img: "https://flagcdn.com/w640/ru.png" },
+        { q: "赤・白・青の横縞。チューリップや風車（ふうしゃ）が有名なお花のきれいな国は？", a: ["オランダ", "ルクセンブルク", "フランス", "ロシア"], c: 0, img: "https://flagcdn.com/w640/nl.png" },
+        { q: "黒・黄・赤の縦縞。おいしいチョコレートやワッフルで有名なヨーロッパの国は？", a: ["ベルギー", "ドイツ", "フランス", "イタリア"], c: 0, img: "https://flagcdn.com/w640/be.png" },
+        { q: "青地に白い十字（北欧十字）。ムーミンの物語やサンタクロースの村がある国は？", a: ["フィンランド", "スウェーデン", "ノルウェー", "アイスランド"], c: 0, img: "https://flagcdn.com/w640/fi.png" },
+        { q: "赤地に青い十字。冬のスポーツがとっても強くて、フィヨルドという美しい景色がある国は？", a: ["ノルウェー", "デンマーク", "アイスランド", "フィンランド"], c: 0, img: "https://flagcdn.com/w640/no.png" },
+        { q: "赤・青・緑など6色。人種の融和を願う「虹の国」といわれる、アフリカの南の国は？", a: ["南アフリカ", "ケニア", "エジプト", "ナイジェリア"], c: 0, img: "https://flagcdn.com/w640/za.png" },
+        { q: "赤・白・黒の横縞にまんなかにワシ。ピラミッドやスフィンクスで有名な国は？", a: ["エジプト", "モロッコ", "チュニジア", "サウジアラビア"], c: 0, img: "https://flagcdn.com/w640/eg.png" },
+        { q: "青地に黄色い星。ベルギーのブリュッセルに本部がある、ヨーロッパの国々の集まりの旗は？", a: ["欧州連合(EU)", "国連", "アメリカ", "フランス"], c: 0, img: "https://flagcdn.com/w640/eu.png" },
+        { q: "白地に水色の「月光と金星」。世界一しあわせな国といわれたこともある、パラオ諸島の国は？", a: ["パラオ", "バングラデシュ", "ミクロネシア", "日本"], c: 0, img: "https://flagcdn.com/w640/pw.png" },
+        { q: "緑地に赤い丸。日本と旗が似ているけど、緑はゆたかな大地を表しているよ。アジアの国は？", a: ["バングラデシュ", "パラオ", "パキスタン", "日本"], c: 0, img: "https://flagcdn.com/w640/bd.png" },
+        { q: "まんなかに「南十字星」。おとなりのオーストラリアと似ているけど、星が赤いのがとくちょうの国は？", a: ["ニュージーランド", "オーストラリア", "フィジー", "サモア"], c: 0, img: "https://flagcdn.com/w640/nz.png" },
+        { q: "赤地に5つの星。マーライオンという伝説の動物が守っている、おしゃれな都市国家は？", a: ["シンガポール", "マレーシア", "インドネシア", "タイ"], c: 0, img: "https://flagcdn.com/w640/sg.png" },
+        { q: "上半分が赤、下半分が白。たくさんの島からできていて、バリ島が有名なアジアの国は？", a: ["インドネシア", "モナコ", "ポーランド", "シンガポール"], c: 0, img: "https://flagcdn.com/w640/id.png" },
+        { q: "インドネシアと似ているけど、縦横の比率がちがうよ。F1レースや豪華なカジノで有名な国は？", a: ["モナコ", "インドネシア", "フランス", "イタリア"], c: 0, img: "https://flagcdn.com/w640/mc.png" },
+        { q: "上半分が白、下半分が赤。ショパンという音楽家が生まれた、歴史あるヨーロッパの国は？", a: ["ポーランド", "インドネシア", "モナコ", "チェコ"], c: 0, img: "https://flagcdn.com/w640/pl.png" },
+        { q: "赤地に2つの剣とサボテンの花……ではなく「双頭の鷲」が描かれているよ。ドナウ川が流れる国は？", a: ["オーストリア", "ハンガリー", "スイス", "ドイツ"], c: 0, img: "https://flagcdn.com/w640/at.png" },
+        { q: "青・黄・赤。ドラキュラ伝説のモデルになったお城がある、東ヨーロッパの国は？", a: ["ルーマニア", "チャド", "モルドバ", "ブルガリア"], c: 0, img: "https://flagcdn.com/w640/ro.png" },
+        { q: "赤・黄・青の三色でまんなかに盾のマーク。コーヒーの生産がとっても盛んな南米の国は？", a: ["コロンビア", "ベネズエラ", "エクアドル", "ボリビア"], c: 0, img: "https://flagcdn.com/w640/co.png" },
+        { q: "コロンビアと似ているけど、まんなかに星がアーチのように並んでいるよ。石油がたくさんとれる国は？", a: ["ベネズエラ", "コロンビア", "エクアドル", "パナマ"], c: 0, img: "https://flagcdn.com/w640/ve.png" },
+        { q: "コロンビアと似ているけど、まんなかに紋章とワシがいるよ。ガラパゴス諸島がある国は？", a: ["エクアドル", "コロンビア", "ペルー", "ブラジル"], c: 0, img: "https://flagcdn.com/w640/ec.png" },
+        { q: "赤・白・赤の縦縞でまんなかに紋章。アンデス山脈にマチュピチュ遺跡がある南米の国は？", a: ["ペルー", "カナダ", "チリ", "ボリビア"], c: 0, img: "https://flagcdn.com/w640/pe.png" },
+        { q: "上半分が白、下半分が赤で、左に青い四角と白い星。細長い形で有名な南米の国は？", a: ["チリ", "テキサス", "ペルー", "アルゼンチン"], c: 0, img: "https://flagcdn.com/w640/cl.png" },
+        { q: "緑・黄・赤のラスタカラー。レゲエ音楽の神様、ボブ・マーリーが愛したエチオピアの旗だよ。", a: ["エチオピア", "ジャマイカ", "ケニア", "ガーナ"], c: 0, img: "https://flagcdn.com/w640/et.png" },
+        { q: "黒・黄・緑のバツ印のようなデザイン。ボルト選手など足の速い選手がいっぱいの島国は？", a: ["ジャマイカ", "バハマ", "キューバ", "ドミニカ"], c: 0, img: "https://flagcdn.com/w640/jm.png" },
+        { q: "青・白・赤のしましまに、左に赤い三角と星。野球がとっても強くて、葉巻（はまき）も有名な国は？", a: ["キューバ", "プエルトリコ", "フィリピン", "チリ"], c: 0, img: "https://flagcdn.com/w640/cu.png" },
+        { q: "青と白のしましまに、左に青い三角と黄色い太陽。11月にある「死者の日」が有名な中米の国は？", a: ["フィリピン", "キューバ", "チェコ", "タイ"], c: 0, img: "https://flagcdn.com/w640/ph.png" },
+        { q: "青・赤・白。まんなかにアンティークな紋章。美しいビーチがいっぱいで、中米の楽園といわれる国は？", a: ["ドミニカ共和国", "キューバ", "ハイチ", "パナマ"], c: 0, img: "https://flagcdn.com/w640/do.png" },
+        { q: "白・赤・青の四角いもよう。パナマ運河という、船が通る大きな道がある中米の国は？", a: ["パナマ", "コスタリカ", "キューバ", "ドミニカ"], c: 0, img: "https://flagcdn.com/w640/pa.png" },
+        { q: "赤・白・紺。タイの旗と色が逆だよ。コーヒーやバナナの生産がさかんな中米の国は？", a: ["コスタリカ", "タイ", "北朝鮮", "アイスランド"], c: 0, img: "https://flagcdn.com/w640/cr.png" },
+        { q: "青・白・青の横縞。まんなかに5つの星。マヤ文明の遺跡がある中米の国は？", a: ["ホンジュラス", "エルサルバドル", "ニカラグア", "グアテマラ"], c: 0, img: "https://flagcdn.com/w640/hn.png" },
+        { q: "青・白・青の横縞。まんなかに火山の紋章。中央アメリカにある小さな国は？", a: ["エルサルバドル", "ホンジュラス", "ニカラグア", "グアテマラ"], c: 0, img: "https://flagcdn.com/w640/sv.png" },
+        { q: "青・白・青の横縞。まんなかに三角形の紋章。二つの海にかこまれた中米の国は？", a: ["ニカラグア", "エルサルバドル", "ホンジュラス", "パナマ"], c: 0, img: "https://flagcdn.com/w640/ni.png" },
+        { q: "水色と白の縦縞。まんなかにケツァールという美しい鳥が描かれている中米の国は？", a: ["グアテマラ", "ホンジュラス", "エルサルバドル", "ニカラグア"], c: 0, img: "https://flagcdn.com/w640/gt.png" },
+        { q: "水色・黄色・黒の三角。カリブ海にある、たくさんの小さな島からなるリゾート地は？", a: ["バハマ", "ジャマイカ", "バルバドス", "セントルシア"], c: 0, img: "https://flagcdn.com/w640/bs.png" },
+        { q: "青・黄・青の縦縞にまんなかに三叉槍（さんさそう）。リアーナという歌手の出身地だよ。", a: ["バルバドス", "バハマ", "ジャマイカ", "フィジー"], c: 0, img: "https://flagcdn.com/w640/bb.png" },
+        { q: "赤・白・青の横縞。まんなかに太陽のマーク。ウルグアイ、と聞いて思い出す南米の国は？", a: ["ウルグアイ", "パラグアイ", "アルゼンチン", "ブラジル"], c: 0, img: "https://flagcdn.com/w640/uy.png" },
+        { q: "赤・白・青の横縞。表と裏で旗の紋章がちがう、世界でも珍しい南米の国は？", a: ["パラグアイ", "ウルグアイ", "オランダ", "ルクセンブルク"], c: 0, img: "https://flagcdn.com/w640/py.png" },
+        { q: "赤・黄・緑の横縞。まんなかに紋章。ウユニ塩湖という鏡のような絶景がある国は？", a: ["ボリビア", "ガーナ", "セネガル", "エチオピア"], c: 0, img: "https://flagcdn.com/w640/bo.png" },
+        { q: "緑地に赤い大きな帯。マカオやゴアなど、かつての冒険家たちが目指した歴史ある国は？", a: ["ポルトガル", "スペイン", "イタリア", "ギリシャ"], c: 0, img: "https://flagcdn.com/w640/pt.png" },
+        { q: "青と白のしましまに、左上に十字。オリンピックの発祥の地として有名な歴史ある国は？", a: ["ギリシャ", "ウルグアイ", "フィンランド", "キプロス"], c: 0, img: "https://flagcdn.com/w640/gr.png" },
+        { q: "白地にオレンジ色の島の形。平和の象徴オリーブの枝が描かれた地中海の島国は？", a: ["キプロス", "ギリシャ", "マルタ", "アイスランド"], c: 0, img: "https://flagcdn.com/w640/cy.png" },
+        { q: "青地に赤い十字。火山がいっぱいで、温泉（ブルーラグーン）が有名な北欧の島国は？", a: ["アイスランド", "ノルウェー", "スウェーデン", "フィンランド"], c: 0, img: "https://flagcdn.com/w640/is.png" },
+        { q: "赤地に白い十字。世界で最も古い国旗の一つといわれている北欧の国は？", a: ["デンマーク", "ノルウェー", "スイス", "フィンランド"], c: 0, img: "https://flagcdn.com/w640/dk.png" },
+        { q: "赤・白・青の横縞。オランダと似ているけど、青色がすこし明るいのがとくちょうだよ。", a: ["ルクセンブルク", "オランダ", "フランス", "ロシア"], c: 0, img: "https://flagcdn.com/w640/lu.png" },
+        { q: "赤地に緑の星。タジン鍋やクスクスなど、おいしい料理がいっぱいの北アフリカの国は？", a: ["モロッコ", "チュニジア", "エジプト", "アルジェリア"], c: 0, img: "https://flagcdn.com/w640/ma.png" },
+        { q: "赤地に白い丸と三日月・星。モロッコのおとなりで、カルタゴ遺跡がある国は？", a: ["チュニジア", "モロッコ", "リビア", "トルコ"], c: 0, img: "https://flagcdn.com/w640/tn.png" },
+        { q: "緑・白・赤の縦縞に、まんなかに紋章。コーヒー豆の生産量が世界でも指折りの国は？", a: ["エチオピア", "ケニア", "タンザニア", "ガーナ"], c: 0, img: "https://flagcdn.com/w640/et.png" },
+        { q: "黒・赤・緑の横縞に盾と槍。サファリツアーでライオンやキリンに会える国は？", a: ["ケニア", "タンザニア", "ウガンダ", "エチオピア"], c: 0, img: "https://flagcdn.com/w640/ke.png" },
+        { q: "緑・黄・青の横縞に黒い斜め帯。アフリカ最高峰のキリマンジャロ山がある国は？", a: ["タンザニア", "ケニア", "ザンビア", "ジンバブエ"], c: 0, img: "https://flagcdn.com/w640/tz.png" },
+        { q: "緑・黄・赤の横縞にまんなかに黒い星。チョコレートの原料「カカオ」がたくさんとれる国は？", a: ["ガーナ", "セネガル", "カメルーン", "マリ"], c: 0, img: "https://flagcdn.com/w640/gh.png" },
+        { q: "緑地にオレンジ色の鳥としましま。銅（どう）という金属がたくさんとれるアフリカの国は？", a: ["ザンビア", "ジンバブエ", "ボツワナ", "ナミビア"], c: 0, img: "https://flagcdn.com/w640/zm.png" },
+        { q: "黄色地に大きな青い星。広大な森林と河川がある、アフリカ大陸のまんなかにある国は？", a: ["コンゴ民主共和国", "ナイジェリア", "アンゴラ", "ガボン"], c: 0, img: "https://flagcdn.com/w640/cd.png" },
+        { q: "緑・白・緑の縦縞。アフリカで一番人口が多くて、映画「ノリウッド」が盛んな国は？", a: ["ナイジェリア", "ニジェール", "ガーナ", "コートジボワール"], c: 0, img: "https://flagcdn.com/w640/ng.png" },
+        { q: "オレンジ・白・緑の縦縞。アイルランドの旗を逆にしたデザイン。サッカーがとっても強い国は？", a: ["コートジボワール", "アイルランド", "ギニア", "セネガル"], c: 0, img: "https://flagcdn.com/w640/ci.png" },
+        { q: "赤地に剣と歯車。アフリカにある、ダイヤモンドや石油がたくさんとれる国は？", a: ["アンゴラ", "コンゴ", "ザンビア", "ボツワナ"], c: 0, img: "https://flagcdn.com/w640/ao.png" },
+        { q: "緑・黄・赤の横縞。まんなかに緑の星。アフリカで最も安定した国の一つといわれているよ。", a: ["セネガル", "ガーナ", "マリ", "ギニア"], c: 0, img: "https://flagcdn.com/w640/sn.png" },
+        { q: "緑・赤・黄の縦縞にまんなかに星。アフリカのミニチュアといわれるほど自然豊かな国は？", a: ["カメルーン", "セネガル", "マリ", "ギニア"], c: 0, img: "https://flagcdn.com/w640/cm.png" },
+        { q: "青・白・黒の横縞。広大なサバンナがあり、象の保護区が有名なアフリカの国は？", a: ["ボツワナ", "ジンバブエ", "ナミビア", "ザンビア"], c: 0, img: "https://flagcdn.com/w640/bw.png" },
+        { q: "緑地に赤い三角と黄色い星。アフリカの東にある島国で、不思議な動物がいっぱいだよ。", a: ["マダガスカル", "モーリシャス", "セーシェル", "コモロ"], c: 0, img: "https://flagcdn.com/w640/mg.png" },
+        { q: "赤・緑・白の3色。かつては王様がいた歴史がある、アフリカの島国マダガスカルのおとなりは？", a: ["マダガスカル", "コモロ", "モーリシャス", "セーシェル"], c: 0, img: "https://flagcdn.com/w640/mg.png" },
+        { q: "赤地に剣を交差させた紋章。石油がたくさんとれる中東のリッチな国の一つだよ。", a: ["オマーン", "イエメン", "サウジアラビア", "クウェート"], c: 0, img: "https://flagcdn.com/w640/om.png" },
+        { q: "緑地に白い剣とアラビア文字。メッカという聖地がある、とっても広大な砂漠の国は？", a: ["サウジアラビア", "ヨルダン", "シリア", "イラク"], c: 0, img: "https://flagcdn.com/w640/sa.png" },
+        { q: "赤・白・黒の横縞に緑の文字。昔から文明が栄えてきた、チグリス・ユーフラテス川がある国は？", a: ["イラク", "イラン", "シリア", "エジプト"], c: 0, img: "https://flagcdn.com/w640/iq.png" },
+        { q: "緑・白・赤の横縞。まんなかに赤い紋章。ペルシャ絨毯（じゅうたん）やピスタチオが有名な国は？", a: ["イラン", "イラク", "アフガニスタン", "タジキスタン"], c: 0, img: "https://flagcdn.com/w640/ir.png" },
+        { q: "水色地に黄色い太陽。広い草原が広がる、中央アジアのとっても大きな国は？", a: ["カザフスタン", "ウズベキスタン", "キルギス", "トルクメニスタン"], c: 0, img: "https://flagcdn.com/w640/kz.png" },
+        { q: "青・白・緑の横縞。シルクロードの要所で、サマルカンドという青い町が有名な国は？", a: ["ウズベキスタン", "カザフスタン", "キルギス", "タジキスタン"], c: 0, img: "https://flagcdn.com/w640/uz.png" },
+        { q: "赤地に黄色い太陽。まんなかの模様は遊牧民のテントの屋根を表しているアジアの国は？", a: ["キルギス", "カザフスタン", "モンゴル", "トルクメニスタン"], c: 0, img: "https://flagcdn.com/w640/kg.png" },
+        { q: "赤・青・赤の縦縞。まんなかに「ソヨンボ」という特別なマークがある、大草原の国は？", a: ["モンゴル", "キルギス", "カザフスタン", "中国"], c: 0, img: "https://flagcdn.com/w640/mn.png" },
+        { q: "白地に赤い斜め十字。大航海時代に活躍した、ヨーロッパにあるサッカーの大国は？", a: ["スペイン", "ポルトガル", "ジョージア", "イングランド"], c: 0, img: "https://flagcdn.com/w640/es.png" },
+        { q: "青・白・赤。まんなかに丸い紋章。グランド・キャニオンの近くにある、アメリカの隣の国は？", a: ["メキシコ", "グアテマラ", "ベルギー", "カナダ"], c: 0, img: "https://flagcdn.com/w640/mx.png" },
+        { q: "白地に赤い「5つの十字」。カカオの原産地として知られる、黒海に面した国は？", a: ["ジョージア", "イングランド", "ギリシャ", "トルコ"], c: 0, img: "https://flagcdn.com/w640/ge.png" },
+        { q: "水色地に黄色いユニオンジャックと盾。1970年に独立した、南平洋にあるサンゴ礁の島国は？", a: ["フィジー", "バヌアツ", "トンガ", "サモア"], c: 0, img: "https://flagcdn.com/w640/fj.png" },
+        { q: "赤地に左上に白い四角と赤い十字。キリスト教の精神を大切にしている、南平洋の島国は？", a: ["トンガ", "サモア", "フィジー", "クック諸島"], c: 0, img: "https://flagcdn.com/w640/to.png" },
+        { q: "赤地に左上に青い四角と5つの星。南十字星が描かれている、とっても自然豊かな島国は？", a: ["サモア", "トンガ", "フィジー", "バヌアツ"], c: 0, img: "https://flagcdn.com/w640/ws.png" },
+        { q: "赤と黒のななめの分割に黄色い極楽鳥。世界で2番目に大きな島にある国は？", a: ["パプアニューギニア", "インドネシア", "ソロモン諸島", "バヌアツ"], c: 0, img: "https://flagcdn.com/w640/pg.png" }
+    ];
+
+    let quizList = [];
+    const GAME_COUNT = 10;
+    let currentIndex = 0;
+    let score = 0;
+
+    function init() {
+        // 全問題からランダムにシャッフルして、最初の10問を抽出
+        let shuffled = [...allQuestions].sort(() => Math.random() - 0.5);
+        quizList = shuffled.slice(0, GAME_COUNT);
+        
+        currentIndex = 0;
+        score = 0;
+        
+        const container = document.getElementById('quiz-content');
+        container.innerHTML = `
+            <div class="stats-bar">
+                <span id="progress-text"></span>
+                <span id="score-text"></span>
+            </div>
+            <div class="flag-img-container"><img id="flag-img" class="flag-img" src="" alt="国旗"></div>
+            <div id="origin-text" class="origin-box"></div>
+            <div class="choices" id="choices"></div>
+            <div id="msg"></div>
+            <button id="next-btn" onclick="nextQuestion()">つぎへすすむ ✨</button>
+        `;
+        showQuestion();
+    }
+
+    function showQuestion() {
+        if (currentIndex >= quizList.length) {
+            showResult();
+            return;
+        }
+        const item = quizList[currentIndex];
+        document.getElementById('progress-text').innerText = `Step ${currentIndex + 1} / 10`;
+        document.getElementById('score-text').innerText = `キラキラ度: ${score}`;
+        document.getElementById('flag-img').src = item.img;
+        document.getElementById('origin-text').innerText = item.q;
+        
+        const choicesContainer = document.getElementById('choices');
+        choicesContainer.innerHTML = '';
+        
+        // 選択肢（回答）もシャッフルする
+        let answerOptions = item.a.map((text, index) => ({ text, isCorrect: index === item.c }));
+        answerOptions.sort(() => Math.random() - 0.5);
+
+        answerOptions.forEach((opt) => {
+            const btn = document.createElement('button');
+            btn.className = 'btn';
+            btn.innerText = opt.text;
+            btn.onclick = () => checkAnswer(btn, opt.isCorrect);
+            choicesContainer.appendChild(btn);
+        });
+
+        document.getElementById('next-btn').style.display = 'none';
+        document.getElementById('msg').innerText = '';
+    }
+
+    function checkAnswer(selectedBtn, isCorrect) {
+        const btns = document.querySelectorAll('.btn');
+        btns.forEach(b => b.disabled = true);
+
+        if (isCorrect) {
+            selectedBtn.classList.add('correct');
+            document.getElementById('msg').innerText = "💖 すてき！大正解だよ 💖";
+            document.getElementById('msg').style.color = "var(--primary)";
+            score += 10;
+        } else {
+            selectedBtn.classList.add('incorrect');
+            // 正解のボタンを探して表示
+            btns.forEach(b => {
+                const currentItem = quizList[currentIndex];
+                if(b.innerText === currentItem.a[currentItem.c]) b.classList.add('correct');
+            });
+            document.getElementById('msg').innerText = "どんまい！つぎはがんばろう 🌸";
+            document.getElementById('msg').style.color = "#888";
+        }
+        document.getElementById('score-text').innerText = `キラキラ度: ${score}`;
+        document.getElementById('next-btn').style.display = 'inline-block';
+        currentIndex++;
+    }
+
+    function nextQuestion() { showQuestion(); }
+
+    function showResult() {
+        const container = document.getElementById('quiz-container');
+        let rank = score === 100 ? "プリンセス・オブ・フラッグ 👑" : score >= 70 ? "国旗のおしゃれリーダー 👗" : "国旗のたまごちゃん 🐣";
+        let comment = score === 100 ? "すごすぎる！全問正解だよ！" : "とってもがんばったね！もう一回やってみる？";
+
+        container.innerHTML = `
+            <h2 style="color:var(--primary)">コレクション完成！</h2>
+            <div style="font-size: 4em; color: var(--primary); margin: 10px 0;">${score}<span style="font-size: 0.4em">点</span></div>
+            <p style="font-weight:bold; font-size: 1.2em; color: var(--secondary);">${rank}</p>
+            <p style="margin-bottom: 30px;">${comment}</p>
+            <button class="btn" style="width:100%; background: var(--primary); color: white; border:none;" onclick="location.reload()">もういちど遊ぶ 🎀</button>
+        `;
+    }
+
+    window.onload = init;
+</script>
+</body>
+</html>
